@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'signup' %}Sign Up{% else %}Login{% endif %} — SmartSpend{% endblock %}
+
+{% block content %}
+<style>
+  .auth-wrap {
+    max-width: 430px;
+    margin: 32px auto;
+  }
+  .auth-header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .auth-header h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+  }
+  .auth-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .full-btn {
+    width: 100%;
+    padding: 11px 16px;
+    margin-top: 4px;
+  }
+  .auth-footer {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .auth-footer a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>
+
+<div class="auth-wrap">
+  <div class="card">
+    <div class="auth-header">
+      {% if mode == "signup" %}
+        <h1>Create Student Account</h1>
+        <p>Apna monthly budget set karein aur har kharcha track karein</p>
+      {% else %}
+        <h1>Welcome Back</h1>
+        <p>Apne expenses aur monthly insights dekhne ke liye login karein</p>
+      {% endif %}
+    </div>
+
+    <form method="POST">
+      {% if mode == "signup" %}
+        <div class="field">
+          <label for="name">Full Name</label>
+          <input id="name" type="text" name="name" placeholder="Apna naam likhein" required />
+        </div>
+      {% endif %}
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input id="email" type="email" name="email" placeholder="student@example.com" required />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" placeholder="Minimum 6 characters" required />
+      </div>
+
+      {% if mode == "signup" %}
+        <div class="field">
+          <label for="monthly_budget">Initial Monthly Budget (Rs.)</label>
+          <input id="monthly_budget" type="number" step="0.01" min="1" name="monthly_budget" value="5000" required />
+        </div>
+      {% endif %}
+
+      <button class="full-btn" type="submit">
+        {% if mode == "signup" %}Create Account{% else %}Login{% endif %}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      {% if mode == "signup" %}
+        Pehle se account hai? <a href="{{ url_for('login') }}">Login karein</a>
+      {% else %}
+        Naya account chahiye? <a href="{{ url_for('signup') }}">Sign Up karein</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

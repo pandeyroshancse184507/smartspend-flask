@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SmartSpend{% endblock %}
+
+{% block content %}
+<style>
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .top-bar h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+  .month-pill {
+    background: #e0e7ff;
+    color: #3730a3;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .stat-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .budget-alert {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border: 1px solid #fecaca;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    font-weight: 600;
+  }
+  .insight-box {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .insight-up { background: #fff7ed; color: #9a3412; border-left: 4px solid #ea580c; }
+  .insight-down { background: #ecfdf5; color: #065f46; border-left: 4px solid #059669; }
+  .insight-same { background: #f1f5f9; color: #334155; border-left: 4px solid #64748b; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+  }
+  .form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .cat-tag {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+</style>
+
+<div class="top-bar">
+  <h1>Expense Overview</h1>
+  <span class="month-pill">Active Month: {{ current_ym }}</span>
+</div>
+
+{% if usage_percent >= 80 %}
+  <div class="budget-alert">
+    Alert: Is mahine aapka {{ usage_percent }}% monthly budget kharch ho chuka hai!
+  </div>
+{% endif %}
+
+<div class="card">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Monthly Budget</div>
+      <div class="stat-value">Rs. {{ "%.2f"|format(budget) }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This Month ({{ current_ym }})</div>
+      <div class="stat-value">Rs. {{ "%.2f"|format(current_spent) }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Month ({{ prev_ym }})</div>
+      <div class="stat-value">Rs. {{ "%.2f"|format(prev_spent) }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Remaining ({{ usage_percent }}% used)</div>
+      <div class="stat-value">Rs. {{ "%.2f"|format(remaining) }}</div>
+    </div>
+  </div>
+
+  {% if diff_amount > 0 %}
+    <div class="insight-box insight-up">
+      <strong>Monthly Comparison:</strong> Pichhle mahine ({{ prev_ym }}) ke muqable aapne
+      <strong>Rs. {{ "%.2f"|format(diff_amount) }}</strong>
+      {% if diff_percent is not none %}({{ diff_percent }}%){% endif %}
+      <strong>zyada</strong> kharch kiya hai.
+    </div>
+  {% elif diff_amount < 0 %}
+    <div class="insight-box insight-down">
+      <strong>Monthly Comparison:</strong> Pichhle mahine ({{ prev_ym }}) ke muqable aapne
+      <strong>Rs. {{ "%.2f"|format(diff_amount|abs) }}</strong>
+      {% if diff_percent is not none %}({{ diff_percent|abs }}%){% endif %}
+      <strong>kam</strong> kharch kiya hai.
+    </div>
+  {% else %}
+    <div class="insight-box insight-same">
+      <strong>Monthly Comparison:</strong> Is mahine aur pichhle mahine ({{ prev_ym }}) ka total kharcha same hai.
+    </div>
+  {% endif %}
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2 class="card-title">Add New Expense</h2>
+    <form class="form-row" method="POST">
+      <input type="hidden" name="form_type" value="expense" />
+      <input type="text" name="title" placeholder="e.g. Mess, Auto, Books" required style="flex: 1; min-width: 150px;" />
+      <select name="category">
+        {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <input type="number" step="0.01" min="0.01" name="amount" placeholder="Amount (Rs.)" required style="width: 130px;" />
+      <input type="month" name="expense_month" value="{{ current_ym }}" required />
+      <button type="submit">Add Expense</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Update Monthly Budget</h2>
+    <form class="form-row" method="POST">
+      <input type="hidden" name="form_type" value="budget" />
+      <input type="number" step="0.01" min="1" name="monthly_budget" value="{{ budget }}" required style="flex: 1; min-width: 140px;" />
+      <button class="secondary" type="submit">Save Budget</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" id="analytics-section">
+  <h2 class="card-title">Visual Analytics</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="margin: 0 0 10px; font-size: 15px;">Category Breakdown ({{ current_ym }})</h3>
+      <canvas id="categoryChart"></canvas>
+    </div>
+    <div>
+      <h3 style="margin: 0 0 10px; font-size: 15px;">This Month vs. Last Month</h3>
+      <canvas id="monthChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="expenses-section">
+  <h2 class="card-title">Your Expense History</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Category</th>
+          <th>Month</th>
+          <th>Amount</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in expenses %}
+          <tr>
+            <td><strong>{{ item["title"] }}</strong></td>
+            <td><span class="cat-tag">{{ item["category"] }}</span></td>
+            <td>{{ item["expense_month"] }}</td>
+            <td>Rs. {{ "%.2f"|format(item["amount"]) }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('delete_expense', expense_id=item['id']) }}" style="display:inline;">
+                <button class="del" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--muted);">Abhi koi expense record nahi hai.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  //@TS-ignore
+  const ctx1 = document.getElementById("categoryChart").getContext("2d");
+  //@TS-ignore
+  const catLabels = JSON.parse('{{ category_totals.keys() | list | tojson }}');
+  const catValues = JSON.parse('{{ category_totals.values() | list | tojson }}');
+
+  new Chart(document.getElementById("categoryChart"), {
+    type: "doughnut",
+    data: {
+      labels: catLabels,
+      datasets: [{
+        data: catValues,
+        backgroundColor: ["#4f46e5", "#0d9488", "#f59e0b", "#8b5cf6", "#64748b"]
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+
+  new Chart(document.getElementById("monthChart"), {
+    type: "bar",
+    data: {
+      labels: ["Last Month ({{ prev_ym }})", "This Month ({{ current_ym }})"],
+      datasets: [{
+        label: "Total Spent (Rs.)",
+        data: [
+          JSON.parse('{{ prev_spent | tojson }}'),
+          JSON.parse('{{ current_spent | tojson }}')
+        ],
+        backgroundColor: ["#94a3b8", "#4f46e5"],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+</script>
+{% endblock %}
